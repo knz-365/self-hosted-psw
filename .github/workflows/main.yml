@@ -21,9 +21,32 @@ jobs:
       WINRM_PASSWORD: ${{ secrets.WINRM_PASSWORD }}
 
     steps:
-      - name: Configure TrustedHosts
+      - name: Diagnose Windows Runner
+        shell: powershell
         run: |
-          Set-Item WSMan:\localhost\Client\TrustedHosts -Value $env:WINRM_HOST -Force
+          Write-Host "=== Identity ==="
+          whoami
+
+          Write-Host "=== Groups ==="
+          whoami /groups
+
+          Write-Host "=== Privileges ==="
+          whoami /priv
+
+          Write-Host "=== User Profile ==="
+          Write-Host $env:USERPROFILE
+
+          Write-Host "=== PowerShell Version ==="
+          $PSVersionTable
+
+          Write-Host "=== Runner Service ==="
+          Get-CimInstance Win32_Service |
+              Where-Object Name -like 'actions.runner.*' |
+              Select-Object Name, StartName, State
+
+          Write-Host "=== Domain Membership ==="
+          Get-CimInstance Win32_ComputerSystem |
+              Select-Object Name, Domain, PartOfDomain
       - name: Validate runner
         run: |
           Write-Host "Runner hostname:"
